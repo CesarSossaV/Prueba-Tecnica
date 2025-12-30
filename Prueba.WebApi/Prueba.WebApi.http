@@ -1,0 +1,6 @@
+@Prueba.WebApi_HostAddress = http://localhost:5080
+
+GET {{Prueba.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
