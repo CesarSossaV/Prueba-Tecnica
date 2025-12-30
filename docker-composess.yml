@@ -1,0 +1,62 @@
+version: '3.9'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver_inventario2
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Password123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./sql-scripts:/docker-entrypoint-initdb.d
+    restart: always
+    healthcheck:
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Password123! -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  sqlserver-configurator:
+    image: mcr.microsoft.com/mssql-tools
+    container_name: sqlserver_configurator
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./sql-scripts:/scripts
+    command:
+      /bin/bash -c "
+        echo 'Esperando a que SQL Server este listo...';
+        sleep 10;
+        echo 'Ejecutando script de inicialización...';
+        /opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P Password123! -i /scripts/init.sql;
+        echo 'Script ejecutado exitosamente';
+      "
+    restart: on-failure
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_inventario
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: always
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  sqlserver_data:
+  rabbitmq_data:

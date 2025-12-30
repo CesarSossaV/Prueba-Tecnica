@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/Elementos de la solución/">
     <File Path="docker-compose.yml" />
+    <File Path="ScriptBase.sql" />
+  </Folder>
+  <Folder Name="/sql-scripts/">
+    <File Path="sql-scripts/init.sql" />
   </Folder>
   <Project Path="Prueba.Aplication/Prueba.Aplication.csproj" />
   <Project Path="Prueba.Data/Prueba.Data.csproj" />

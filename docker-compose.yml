@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -7,11 +5,57 @@ services:
     environment:
       - ACCEPT_EULA=Y
       - SA_PASSWORD=Password123!
+      - MSSQL_PID=Developer
     ports:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
     restart: always
+    networks:
+      - prueba-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_inventario
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: always
+    networks:
+      - prueba-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Prueba.WebApi/Dockerfile
+    container_name: prueba_api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=InventarioDB;User Id=sa;Password=Password123!;TrustServerCertificate=True;MultipleActiveResultSets=true;Encrypt=False
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=admin
+      - RabbitMQ__Password=admin123
+      - RabbitMQ__QueueName=stock-changes-queue
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+      - rabbitmq
+    restart: always
+    networks:
+      - prueba-network
 
 volumes:
   sqlserver_data:
+  rabbitmq_data:
+
+networks:
+  prueba-network:
+    driver: bridge
